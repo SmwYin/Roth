@@ -283,8 +283,8 @@ theorem det_hasseDeriv_separated {l : ℕ} (D : Fin l → (τ →₀ ℕ)) (φ :
       rename some (genWronskian D ψ) * (wronskian φ).toMvPolynomial none := by
   -- the matrix of Hasse derivatives is `A * Bᵀ` with `A = (Δ_{D μ} ψ_ρ)` and `B = (Δ_ν φ_ρ)`, so
   -- its determinant is `det A * det B` by multiplicativity and invariance under transpose
-  rw [rename_genWronskian (Option.some_injective τ), genWronskian, wronskian, AlgHom.map_det,
-    ← Matrix.det_transpose
+  rw [rename_genWronskian (Option.some_injective τ), genWronskian, wronskian,
+    Polynomial.hasseWronskian, AlgHom.map_det, ← Matrix.det_transpose
       ((Polynomial.toMvPolynomial none).mapMatrix
         (Matrix.of fun μ ν : Fin l ↦ Polynomial.hasseDeriv μ (φ ν))),
     ← Matrix.det_mul]
