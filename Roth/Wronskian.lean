@@ -32,7 +32,9 @@ theorem wronskian_ne_zero_of_linearIndependent {K : Type*} [CommRing K] [IsDomai
 
 theorem linearIndependent_update_sub_smul {K V ι : Type*} [Ring K] [AddCommGroup V] [Module K V]
     [DecidableEq ι] {φ : ι → V} {ν ν' : ι} (h : ν ≠ ν') (c : K) (hφ : LinearIndependent K φ) :
-    LinearIndependent K (Function.update φ ν' (φ ν' - c • φ ν)) :=
-  (linearIndependent_update_sub_smul_iff h c).2 hφ
+    LinearIndependent K (Function.update φ ν' (φ ν' - c • φ ν)) := by
+  convert (linearIndependent_add_smul_iff (v := φ) (c := Pi.single ν' (-c)) (i := ν)
+    (by simp [h])).2 hφ using 1
+  simp +contextual [Function.update_eq_iff, sub_eq_add_neg]
 
 end Roth

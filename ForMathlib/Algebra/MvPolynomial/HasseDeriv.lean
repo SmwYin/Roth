@@ -7,8 +7,7 @@ module
 
 public import Mathlib.Algebra.MvPolynomial.PDeriv
 public import Mathlib.Algebra.Polynomial.HasseDeriv
-public import Mathlib.Data.Finsupp.Weight
-import Mathlib.Data.Nat.Choose.Bounds
+public import ForMathlib.Data.Nat.Choose.Finsupp
 
 /-!
 # Multivariate Hasse derivatives
@@ -18,16 +17,13 @@ monomials by `Δ_d (X ^ k) = (∏ j, (k j).choose (d j)) • X ^ (k - d)`. It va
 `d ≤ k`, because the binomial coefficients vanish.  Over a `ℚ`-algebra it agrees with
 `(∏ j, (d j)!)⁻¹ • ∏ j, ∂_j ^ (d j)`.
 
-## Main definitions
-
-* `MvPolynomial.hasseCoeff d k`: the binomial factor `∏ j, (k j).choose (d j)`.
-* `MvPolynomial.hasseDeriv d`: the multivariate Hasse derivative `Δ_d`.
+The binomial factor is the multi-index binomial coefficient `Finsupp.choose k d`.
 
 ## Main results
 
-* `MvPolynomial.coeff_hasseDeriv`: `[X^e] Δ_d P = hasseCoeff d (e + d) * [X^(e + d)] P`.
+* `MvPolynomial.coeff_hasseDeriv`: `[X^e] Δ_d P = (e + d).choose d * [X^(e + d)] P`.
 * `MvPolynomial.hasseDeriv_hasseDeriv`: the composition rule
-  `Δ_d Δ_e = hasseCoeff d (d + e) • Δ_{d + e}`.
+  `Δ_d Δ_e = (d + e).choose d • Δ_{d + e}`.
 * `MvPolynomial.pderiv_hasseDeriv`: `∂_j Δ_d = (d j + 1) • Δ_{d + e_j}`.
 * `MvPolynomial.hasseDeriv_single_toMvPolynomial`, `MvPolynomial.uniqueAlgEquiv_hasseDeriv`:
   compatibility with the univariate `Polynomial.hasseDeriv`.
@@ -44,72 +40,24 @@ namespace MvPolynomial
 
 variable {σ R : Type*} [CommSemiring R]
 
-/-- The binomial factor `∏ j, (k j).choose (d j)` (a product over the support of `d`). -/
-def hasseCoeff (d k : σ →₀ ℕ) : ℕ := d.prod fun j ↦ (k j).choose
-
 /-- The multivariate Hasse derivative `Δ_d`: the `R`-linear map sending `monomial k a` to
-`monomial (k - d) (hasseCoeff d k * a)` (see `hasseDeriv_monomial`). The coefficient
-`hasseCoeff d k` vanishes unless `d ≤ k`, so the truncated subtraction `k - d` is harmless. -/
+`monomial (k - d) (k.choose d * a)` (see `hasseDeriv_monomial`). The coefficient
+`k.choose d` vanishes unless `d ≤ k`, so the truncated subtraction `k - d` is harmless. -/
 noncomputable def hasseDeriv (d : σ →₀ ℕ) : MvPolynomial σ R →ₗ[R] MvPolynomial σ R :=
   Finsupp.lsum R (fun k : σ →₀ ℕ ↦
-      (monomial (k - d)).comp (LinearMap.lsmul R R (hasseCoeff d k : R))) ∘ₗ
+      (monomial (k - d)).comp (LinearMap.lsmul R R (k.choose d : R))) ∘ₗ
     (AddMonoidAlgebra.coeffLinearEquiv R).toLinearMap
 
-/-- `Δ_d (a X^k) = hasseCoeff d k * a X^(k - d)`. -/
+/-- `Δ_d (a X^k) = k.choose d * a X^(k - d)`. -/
 @[simp]
 theorem hasseDeriv_monomial (d k : σ →₀ ℕ) (a : R) :
-    hasseDeriv d (monomial k a) = monomial (k - d) ((hasseCoeff d k : R) * a) := by
+    hasseDeriv d (monomial k a) = monomial (k - d) ((k.choose d : R) * a) := by
   simp [hasseDeriv]
 
 /-- Expansion of `Δ_d P` as a sum over the support of `P`. -/
 theorem hasseDeriv_apply (d : σ →₀ ℕ) (P : MvPolynomial σ R) :
-    hasseDeriv d P = ∑ k ∈ P.support, monomial (k - d) ((hasseCoeff d k : R) * P.coeff k) :=
+    hasseDeriv d P = ∑ k ∈ P.support, monomial (k - d) ((k.choose d : R) * P.coeff k) :=
   rfl
-
-/-- The binomial factor `hasseCoeff d k` vanishes exactly when `d ≰ k`. -/
-theorem hasseCoeff_eq_zero_iff (d k : σ →₀ ℕ) : hasseCoeff d k = 0 ↔ ¬d ≤ k := by
-  simp [hasseCoeff, Finsupp.prod, Finset.prod_eq_zero_iff, Nat.choose_eq_zero_iff, Finsupp.le_iff,
-    not_forall]
-
-/-- The binomial factor of the zeroth derivative is `1` (the empty product). -/
-@[simp]
-theorem hasseCoeff_zero_left (k : σ →₀ ℕ) : hasseCoeff 0 k = 1 := by
-  simp [hasseCoeff]
-
-/-- The binomial factor of the derivative `n e_j` is the single binomial coefficient
-`(k j).choose n`. -/
-@[simp]
-theorem hasseCoeff_single_left (j : σ) (n : ℕ) (k : σ →₀ ℕ) :
-    hasseCoeff (Finsupp.single j n) k = (k j).choose n := by
-  simp [hasseCoeff]
-
-/-- Over a finite index type, the binomial factor is the product over all variables. -/
-theorem hasseCoeff_eq_prod [Fintype σ] (d k : σ →₀ ℕ) : hasseCoeff d k = ∏ j, (k j).choose (d j) :=
-  d.prod_fintype _ fun _ ↦ Nat.choose_zero_right _
-
-/-- Splitting the binomial factor along one coordinate `i` in which `k'` vanishes. -/
-theorem hasseCoeff_single_add {i : σ} {n : ℕ} {k' : σ →₀ ℕ} (hi : k' i = 0) (d : σ →₀ ℕ) :
-    hasseCoeff d (Finsupp.single i n + k') = n.choose (d i) * hasseCoeff (d.erase i) k' := by
-  classical
-  rw [hasseCoeff, ← Finsupp.mul_prod_erase' d i _ (by simp), hasseCoeff]
-  congr 1
-  · simp [hi]
-  · refine Finsupp.prod_congr fun j hj ↦ ?_
-    rw [Finsupp.support_erase] at hj
-    simp [Finsupp.single_eq_of_ne (Finset.ne_of_mem_erase hj)]
-
-/-- Pascal's rule for the binomial factor in one coordinate. -/
-theorem hasseCoeff_add_single (d k : σ →₀ ℕ) (i : σ) :
-    hasseCoeff d (k + Finsupp.single i 1) =
-      hasseCoeff d k + if d i = 0 then 0 else hasseCoeff (d - Finsupp.single i 1) k := by
-  have he : (d - Finsupp.single i 1).erase i = d.erase i := by
-    ext j
-    by_cases h : j = i <;> simp [h]
-  rw [← Finsupp.single_add_erase i k, add_right_comm, ← Finsupp.single_add]
-  simp only [hasseCoeff_single_add Finsupp.erase_same, he]
-  cases hd : d i with
-  | zero => simp [hd]
-  | succ n => simp [hd, Nat.choose_succ_succ', ← add_mul, add_comm ((k i).choose n)]
 
 /-- The product rule for multiplication by one variable. -/
 theorem hasseDeriv_mul_X (d : σ →₀ ℕ) (P : MvPolynomial σ R) (i : σ) :
@@ -120,12 +68,12 @@ theorem hasseDeriv_mul_X (d : σ →₀ ℕ) (P : MvPolynomial σ R) (i : σ) :
     rw [add_mul, map_add, hp, hq, map_add, add_mul, add_add_add_comm]
     split <;> simp
   | monomial k a =>
-    have h : monomial (k + Finsupp.single i 1 - d) ((hasseCoeff d k : R) * a) =
+    have h : monomial (k + Finsupp.single i 1 - d) ((k.choose d : R) * a) =
         hasseDeriv d (monomial k a) * X i := by
       by_cases hdk : d ≤ k
       · simp [X, monomial_mul_monomial, tsub_add_eq_add_tsub hdk]
-      · simp [(hasseCoeff_eq_zero_iff d k).2 hdk]
-    rw [← h, X, monomial_mul_monomial, mul_one, hasseDeriv_monomial, hasseCoeff_add_single,
+      · simp [(k.choose_eq_zero_iff d).2 hdk]
+    rw [← h, X, monomial_mul_monomial, mul_one, hasseDeriv_monomial, Finsupp.choose_add_single_left,
       Nat.cast_add, add_mul, map_add]
     split_ifs with hi
     · simp
@@ -134,10 +82,10 @@ theorem hasseDeriv_mul_X (d : σ →₀ ℕ) (P : MvPolynomial σ R) (i : σ) :
           rw [add_right_comm, add_assoc, Finsupp.sub_add_single_one_cancel hi])
       rw [he, hasseDeriv_monomial]
 
-/-- The coefficient identity `[X^e] Δ_d P = hasseCoeff d (e + d) * [X^(e + d)] P`, the main
+/-- The coefficient identity `[X^e] Δ_d P = (e + d).choose d * [X^(e + d)] P`, the main
 computational interface to `hasseDeriv`. -/
 theorem coeff_hasseDeriv (d e : σ →₀ ℕ) (P : MvPolynomial σ R) :
-    (hasseDeriv d P).coeff e = (hasseCoeff d (e + d) : R) * P.coeff (e + d) := by
+    (hasseDeriv d P).coeff e = ((e + d).choose d : R) * P.coeff (e + d) := by
   classical
   induction P using MvPolynomial.induction_on' with
   | monomial k a =>
@@ -146,22 +94,26 @@ theorem coeff_hasseDeriv (d e : σ →₀ ℕ) (P : MvPolynomial σ R) :
     · simp [hk]
     by_cases hdk : d ≤ k
     · simp [hk, tsub_eq_iff_eq_add_of_le hdk]
-    · simp [hk, (hasseCoeff_eq_zero_iff d k).2 hdk]
+    · simp [hk, (k.choose_eq_zero_iff d).2 hdk]
   | add p q hp hq => simp [hp, hq, mul_add]
 
-/-- `Δ_0` is the identity, pointwise version of `hasseDeriv_zero`. -/
-theorem hasseDeriv_zero_apply (P : MvPolynomial σ R) : hasseDeriv 0 P = P := by
+/-- A derivative vanishes if no exponent in the support dominates its order. -/
+theorem hasseDeriv_eq_zero_of_forall_not_le {d : σ →₀ ℕ} {P : MvPolynomial σ R}
+    (h : ∀ m ∈ P.support, ¬d ≤ m) : hasseDeriv d P = 0 := by
   ext e
-  simp [coeff_hasseDeriv]
+  have he : e + d ∉ P.support := fun hm ↦ h _ hm le_add_self
+  simp [coeff_hasseDeriv, notMem_support_iff.1 he]
 
 /-- `Δ_0` is the identity, since all binomial coefficients `(k j).choose 0` equal `1`. -/
 @[simp]
 theorem hasseDeriv_zero : hasseDeriv (0 : σ →₀ ℕ) = (LinearMap.id : MvPolynomial σ R →ₗ[R] _) :=
-  LinearMap.ext hasseDeriv_zero_apply
+  LinearMap.ext fun P ↦ by
+    ext e
+    simp [coeff_hasseDeriv]
 
 /-- A Hasse derivative of nonzero order kills constants. -/
 theorem hasseDeriv_C {d : σ →₀ ℕ} (hd : d ≠ 0) (a : R) : hasseDeriv d (C a) = 0 := by
-  rw [C_apply, hasseDeriv_monomial, (hasseCoeff_eq_zero_iff d 0).2 (by simpa using hd)]
+  rw [C_apply, hasseDeriv_monomial, (Finsupp.choose_eq_zero_iff 0 d).2 (by simpa using hd)]
   simp
 
 /-- `hasseDeriv` commutes with change of coefficients along a ring homomorphism. -/
@@ -178,43 +130,26 @@ theorem hasseDeriv_rename {τ : Type*} {f : σ → τ} (hf : Function.Injective 
     hasseDeriv (d.mapDomain f) (rename f P) = rename f (hasseDeriv d P) := by
   induction P using MvPolynomial.induction_on' with
   | monomial k a =>
-    simp [rename_monomial, hasseCoeff, Finsupp.prod_mapDomain_index_inj hf,
+    simp [rename_monomial, Finsupp.choose, Finsupp.prod_mapDomain_index_inj hf,
       Finsupp.mapDomain_apply_of_injective hf, ← Finsupp.mapDomain_tsub hf]
   | add p q hp hq => simp [hp, hq]
 
-/-- The multivariate form of `Nat.choose_mul`: the binomial factors of `Δ_d ∘ Δ_e` and of
-`Δ_{d + e}` agree up to the constant `hasseCoeff d (d + e)`. -/
-theorem hasseCoeff_mul_hasseCoeff (f d e : σ →₀ ℕ) :
-    hasseCoeff d (f + d) * hasseCoeff e (f + d + e) =
-      hasseCoeff d (d + e) * hasseCoeff (d + e) (f + (d + e)) := by
-  classical
-  simp only [hasseCoeff]
-  have hd : d.support ⊆ d.support ∪ e.support := Finset.subset_union_left
-  rw [Finsupp.prod_of_support_subset _ hd _ fun _ _ ↦ Nat.choose_zero_right _,
-    Finsupp.prod_of_support_subset _ Finset.subset_union_right _
-      fun _ _ ↦ Nat.choose_zero_right _,
-    Finsupp.prod_of_support_subset _ hd _ fun _ _ ↦ Nat.choose_zero_right _,
-    Finsupp.prod_of_support_subset _ Finsupp.support_add _ fun _ _ ↦ Nat.choose_zero_right _,
-    ← Finset.prod_mul_distrib, ← Finset.prod_mul_distrib]
-  exact Finset.prod_congr rfl fun i _ ↦ by
-    simpa [← add_assoc, mul_comm, ← Nat.choose_symm_add (a := d i) (b := e i)] using
-      (Nat.choose_mul (n := f i + d i + e i) (k := d i + e i) (s := e i)
-        (Nat.le_add_left (e i) (d i))).symm
-
-/-- The composition rule `Δ_d Δ_e P = hasseCoeff d (d + e) • Δ_{d + e} P`, where
-`hasseCoeff d (d + e) = ∏ j, (d j + e j).choose (d j)`. See
+/-- The composition rule `Δ_d Δ_e P = (d + e).choose d • Δ_{d + e} P`, where
+`(d + e).choose d = ∏ j, (d j + e j).choose (d j)`. See
 `hasseDeriv_hasseDeriv_of_disjoint` for the case where the factor is `1`. -/
 theorem hasseDeriv_hasseDeriv (d e : σ →₀ ℕ) (P : MvPolynomial σ R) :
-    hasseDeriv d (hasseDeriv e P) = (hasseCoeff d (d + e) : R) • hasseDeriv (d + e) P := by
+    hasseDeriv d (hasseDeriv e P) = ((d + e).choose d : R) • hasseDeriv (d + e) P := by
   ext f
+  have h := (f + d + e).choose_tsub_mul_choose d e
+  rw [add_tsub_cancel_right] at h
   rw [coeff_smul, coeff_hasseDeriv, coeff_hasseDeriv, coeff_hasseDeriv, smul_eq_mul, ← mul_assoc,
-    ← mul_assoc, ← Nat.cast_mul, ← Nat.cast_mul, hasseCoeff_mul_hasseCoeff, add_assoc]
+    ← mul_assoc, ← Nat.cast_mul, ← Nat.cast_mul, h, add_assoc]
 
 /-- The composition rule `Δ_d Δ_e = Δ_{d + e}` when `d` and `e` have disjoint supports, so that
 the binomial factor in `hasseDeriv_hasseDeriv` is `1`. -/
 theorem hasseDeriv_hasseDeriv_of_disjoint {d e : σ →₀ ℕ} (h : Disjoint d.support e.support)
     (P : MvPolynomial σ R) : hasseDeriv d (hasseDeriv e P) = hasseDeriv (d + e) P := by
-  rw [hasseDeriv_hasseDeriv, show hasseCoeff d (d + e) = 1 from
+  rw [hasseDeriv_hasseDeriv, show (d + e).choose d = 1 from
     Finset.prod_eq_one fun i hi ↦ by
       simp [Finsupp.notMem_support_iff.1 (Finset.disjoint_left.1 h hi)], Nat.cast_one, one_smul]
 
@@ -255,10 +190,9 @@ theorem degreeOf_hasseDeriv_le_of_le {j : σ} {d : σ →₀ ℕ} {P : MvPolynom
 
 /-- `Δ_d P = 0` as soon as `d j` exceeds the degree of `P` in some variable `j`. -/
 theorem hasseDeriv_eq_zero_of_degreeOf_lt {j : σ} {d : σ →₀ ℕ} {P : MvPolynomial σ R}
-    (h : degreeOf j P < d j) : hasseDeriv d P = 0 := by
-  ext e
-  simp [coeff_hasseDeriv, notMem_support_iff.1
-    (notMem_support_of_degreeOf_lt j (s := e + d) (h.trans_le (by simp)))]
+    (h : degreeOf j P < d j) : hasseDeriv d P = 0 :=
+  hasseDeriv_eq_zero_of_forall_not_le fun _ hm hdm ↦
+    notMem_support_of_degreeOf_lt j (h.trans_le (hdm j)) hm
 
 /-- The coefficient of `X^d` after translating the variables by `α` is the Hasse derivative
 of order `d` evaluated at `α`. The translation can take values in any commutative `R`-algebra. -/
@@ -277,35 +211,69 @@ theorem coeff_aeval_X_add_C {S : Type*} [CommSemiring S] [Algebra R S] (α : σ 
     rw [map_mul, aeval_X, mul_add, mul_comm _ (C _), hasseDeriv_mul_X]
     by_cases hi : d i = 0 <;> simp [coeff_mul_X', hi, hp, add_comm, mul_comm (α i)]
 
+/-- Translation by an algebra-valued point cannot increase a partial degree. -/
+theorem degreeOf_aeval_X_add_C_le {A : Type*} [CommSemiring A] [Algebra R A] (α : σ → A)
+    (j : σ) (P : MvPolynomial σ R) :
+    degreeOf j (aeval (fun i ↦ X i + C (α i)) P) ≤ degreeOf j P := by
+  refine degreeOf_le_iff.2 fun e he ↦ not_lt.1 fun h ↦ ?_
+  exact mem_support_iff.1 he (by
+    rw [coeff_aeval_X_add_C, hasseDeriv_eq_zero_of_degreeOf_lt h, map_zero])
+
+/-- At the generic point the coefficient of order `d` is the Hasse derivative itself. -/
+theorem coeff_aeval_X_add_C_X (d : σ →₀ ℕ) (P : MvPolynomial σ R) :
+    (aeval (fun i ↦ X i + C (X i : MvPolynomial σ R)) P).coeff d = hasseDeriv d P := by
+  rw [coeff_aeval_X_add_C, aeval_X_left_apply]
+
 /-- The Leibniz rule for multivariate Hasse derivatives. -/
 theorem hasseDeriv_mul [DecidableEq σ] (d : σ →₀ ℕ) (f g : MvPolynomial σ R) :
     hasseDeriv d (f * g) =
       ∑ x ∈ Finset.antidiagonal d, hasseDeriv x.1 f * hasseDeriv x.2 g := by
-  have h (e : σ →₀ ℕ) (P : MvPolynomial σ R) :
-      (aeval (fun i ↦ X i + C (X i : MvPolynomial σ R)) P).coeff e = hasseDeriv e P := by
-    rw [coeff_aeval_X_add_C, aeval_X_left_apply]
-  simp_rw [← h, map_mul, coeff_mul]
+  simp_rw [← coeff_aeval_X_add_C_X, map_mul, coeff_mul]
+
+/-- Leibniz's rule when only the split `a + b = d` can contribute. -/
+theorem hasseDeriv_mul_of_single_split {a b d : σ →₀ ℕ} {f g : MvPolynomial σ R} (hab : a + b = d)
+    (h : ∀ i j, i + j = d → i ≠ a → hasseDeriv i f * hasseDeriv j g = 0) :
+    hasseDeriv d (f * g) = hasseDeriv a f * hasseDeriv b g := by
+  classical
+  rw [hasseDeriv_mul, Finset.sum_eq_single_of_mem (a, b) (Finset.mem_antidiagonal.2 hab)]
+  rintro ⟨i, j⟩ hij hne
+  replace hij : i + j = d := Finset.mem_antidiagonal.1 hij
+  apply h i j hij
+  rintro rfl
+  exact hne (Prod.ext rfl (add_left_cancel (hij.trans hab.symm)))
 
 /-- If every positive order Hasse derivative of `f` up to `d` vanishes, `f` factors out. -/
 theorem hasseDeriv_mul_of_hasseDeriv_eq_zero {d : σ →₀ ℕ} {f g : MvPolynomial σ R}
     (hf : ∀ a ≤ d, a ≠ 0 → hasseDeriv a f = 0) :
     hasseDeriv d (f * g) = f * hasseDeriv d g := by
-  classical
-  rw [hasseDeriv_mul, Finset.sum_eq_single_of_mem (0, d) (by simp)]
+  rw [hasseDeriv_mul_of_single_split (zero_add d)]
   · simp
-  · rintro ⟨a, b⟩ hab hne
-    rw [Finset.mem_antidiagonal] at hab
-    have ha : a ≠ 0 := by rintro rfl; simp_all
-    simp [hf a (hab ▸ le_self_add) ha]
+  · intro i j hij hi
+    rw [hf i (hij ▸ le_self_add) hi, zero_mul]
+
+/-- Differentiate the two factors separately if each is independent of the variables
+differentiated in the other. The orders may overlap on variables absent from both factors. -/
+theorem hasseDeriv_add_mul_of_degreeOf_eq_zero {a b : σ →₀ ℕ} {f g : MvPolynomial σ R}
+    (hf : ∀ k ∈ b.support, degreeOf k f = 0)
+    (hg : ∀ k ∈ a.support, degreeOf k g = 0) :
+    hasseDeriv (a + b) (f * g) = hasseDeriv a f * hasseDeriv b g := by
+  refine hasseDeriv_mul_of_single_split rfl fun i j hij hi ↦ ?_
+  obtain ⟨k, hk⟩ := Finsupp.ne_iff.mp hi
+  have he : i k + j k = a k + b k := by simpa using DFunLike.congr_fun hij k
+  rcases lt_or_gt_of_ne hk with hlt | hgt
+  · have hj : degreeOf k g < j k := by
+      rw [hg k (Finsupp.mem_support_iff.mpr (Nat.ne_zero_of_lt hlt))]
+      omega
+    rw [hasseDeriv_eq_zero_of_degreeOf_lt hj, mul_zero]
+  · have hi' : degreeOf k f < i k := by
+      rw [hf k (Finsupp.mem_support_iff.mpr (by omega))]
+      exact Nat.zero_lt_of_lt hgt
+    rw [hasseDeriv_eq_zero_of_degreeOf_lt hi', zero_mul]
 
 /-- A factor independent of the variables in the support of `d` passes through `hasseDeriv d`. -/
 theorem hasseDeriv_mul_of_degreeOf_eq_zero {d : σ →₀ ℕ} {f g : MvPolynomial σ R}
-    (hf : ∀ j ∈ d.support, degreeOf j f = 0) : hasseDeriv d (f * g) = f * hasseDeriv d g :=
-  hasseDeriv_mul_of_hasseDeriv_eq_zero fun a had ha ↦ by
-    obtain ⟨j, hj⟩ := Finsupp.support_nonempty_iff.2 ha
-    exact hasseDeriv_eq_zero_of_degreeOf_lt <| by
-      rw [hf j (Finsupp.support_mono had hj)]
-      exact Nat.pos_of_ne_zero (Finsupp.mem_support_iff.1 hj)
+    (hf : ∀ j ∈ d.support, degreeOf j f = 0) : hasseDeriv d (f * g) = f * hasseDeriv d g := by
+  simpa using hasseDeriv_add_mul_of_degreeOf_eq_zero (a := 0) (g := g) hf (by simp)
 
 /-- The operator `Δ_{n e_j}` restricted to polynomials in the single variable `X j` is the
 univariate Hasse derivative `Polynomial.hasseDeriv n`. -/
@@ -327,13 +295,5 @@ theorem uniqueAlgEquiv_hasseDeriv [Unique σ] (d : σ →₀ ℕ) (P : MvPolynom
   rw [coeff_uniqueAlgEquiv, coeff_hasseDeriv, Polynomial.hasseDeriv_coeff, coeff_uniqueAlgEquiv]
   conv_lhs => rw [Finsupp.unique_single d]
   simp [Finsupp.single_add]
-
-/-- The binomial factor of a Hasse derivative at `k` is at most `2 ^ |k|`. -/
-theorem hasseCoeff_le_two_pow (d k : σ →₀ ℕ) : hasseCoeff d k ≤ 2 ^ k.degree := by
-  calc hasseCoeff d k = ∏ j ∈ d.support, (k j).choose (d j) := rfl
-    _ ≤ ∏ j ∈ d.support, 2 ^ k j := Finset.prod_le_prod fun j _ ↦ Nat.choose_le_two_pow _ _
-    _ = 2 ^ ∑ j ∈ d.support, k j := Finset.prod_pow_eq_pow_sum _ _ _
-    _ ≤ 2 ^ k.degree := Nat.pow_le_pow_right two_pos <|
-        Finset.sum_le_sum_of_ne_zero fun j _ hj ↦ Finsupp.mem_support_iff.2 hj
 
 end MvPolynomial

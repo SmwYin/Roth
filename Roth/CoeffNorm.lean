@@ -7,6 +7,7 @@ Authors: Ramin Takloo-Bighash, Samuel Yin
 import Mathlib.Algebra.MvPolynomial.CommRing
 import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 
+import ForMathlib.Algebra.MvPolynomial.WeightedSubst
 import Roth.Box
 import Roth.HasseDeriv
 
@@ -126,9 +127,9 @@ theorem normOne_det_le {l : ℕ} (M : Matrix (Fin l) (Fin l) (MvPolynomial σ �
     simpa [h, normOne_neg] using (normOne_prod_le Finset.univ fun i ↦ M (τ i) i).trans
       ((Finset.prod_le_prod₀ (fun _ _ ↦ normOne_nonneg _) fun i _ ↦ hM _ _).trans_eq (by simp))
 
-private lemma hasseCoeff_le_two_pow_sum_aux [Fintype σ] (d : σ →₀ ℕ) {k : σ →₀ ℕ} {r : σ → ℕ}
-    (hk : ∀ j, k j ≤ r j) : hasseCoeff d k ≤ 2 ^ (∑ j, r j) :=
-  (hasseCoeff_le_two_pow d k).trans <| Nat.pow_le_pow_right two_pos <| by
+private lemma choose_le_two_pow_sum_aux [Fintype σ] (d : σ →₀ ℕ) {k : σ →₀ ℕ} {r : σ → ℕ}
+    (hk : ∀ j, k j ≤ r j) : k.choose d ≤ 2 ^ (∑ j, r j) :=
+  (k.choose_le_two_pow d).trans <| Nat.pow_le_pow_right two_pos <| by
     rw [Finsupp.degree_eq_sum]
     exact Finset.sum_le_sum fun j _ ↦ hk j
 
@@ -141,8 +142,8 @@ theorem abs_coeff_hasseDeriv_le [Fintype σ] (d : σ →₀ ℕ) (P : MvPolynomi
   -- each output coefficient receives one input coefficient, times a binomial factor `≤ 2^{∑ r_j}`
   rw [coeff_hasseDeriv, Int.cast_mul, Int.cast_natCast, abs_mul, Nat.abs_cast]
   by_cases he : e + d ∈ P.support
-  · have hc : (hasseCoeff d (e + d) : ℝ) ≤ 2 ^ (∑ j, r j) := by
-      exact_mod_cast hasseCoeff_le_two_pow_sum_aux d fun j ↦
+  · have hc : ((e + d).choose d : ℝ) ≤ 2 ^ (∑ j, r j) := by
+      exact_mod_cast choose_le_two_pow_sum_aux d fun j ↦
         (monomial_le_degreeOf j he).trans (hP j)
     exact mul_le_mul hc (hB _) (abs_nonneg _) (by positivity)
   · rw [notMem_support_iff.1 he]
@@ -159,7 +160,7 @@ theorem normOne_hasseDeriv_le [Fintype σ] (d : σ →₀ ℕ) (P : MvPolynomial
   refine Finset.sum_le_sum fun k hk ↦ ?_
   rw [normOne_monomial, Int.cast_mul, Int.cast_natCast, abs_mul, Nat.abs_cast]
   refine mul_le_mul_of_nonneg_right ?_ (abs_nonneg _)
-  exact_mod_cast hasseCoeff_le_two_pow_sum_aux d fun j ↦
+  exact_mod_cast choose_le_two_pow_sum_aux d fun j ↦
     (monomial_le_degreeOf j hk).trans (hP j)
 
 /-- Diagonal substitution `P ↦ P(x, …, x)`, as an algebra homomorphism. Source: §6, proof of
@@ -170,9 +171,7 @@ noncomputable def diag {R : Type*} [CommSemiring R] : MvPolynomial σ R →ₐ[R
 /-- `diag P` collects each monomial `a_k X^k` into `a_k x^{|k|}`. -/
 theorem diag_eq_sum {R : Type*} [CommSemiring R] (P : MvPolynomial σ R) :
     diag P = ∑ k ∈ P.support, Polynomial.monomial k.degree (P.coeff k) := by
-  rw [diag, aeval_def, eval₂_eq]
-  simp_rw [Finset.prod_pow_eq_pow_sum, ← Finsupp.degree_apply, Polynomial.algebraMap_eq,
-    Polynomial.C_mul_X_pow_eq_monomial]
+  simpa [diag, weightedSubst, Finsupp.degree_eq_weight_one] using weightedSubst_as_sum (fun _ ↦ 1) P
 
 /-- The coefficients of `diag P` are bounded by `#support P` times a bound for those of `P`.
 Source: §6, proof of Lemma 9 ("the absolute value of the coefficients of the resulting

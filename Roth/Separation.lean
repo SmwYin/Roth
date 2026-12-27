@@ -98,20 +98,15 @@ theorem hasseDeriv_rename_mul_toMvPolynomial (d : τ →₀ ℕ) (ν : ℕ) (U :
   classical
   have hnone : ∀ {o : Option τ}, o ∈ (d.mapDomain some).support → o ≠ none := by
     simp
-  have hdisj : Disjoint (d.mapDomain some).support (Finsupp.single none ν).support :=
-    Finset.disjoint_left.2 fun _ ho ho' ↦
-      hnone ho (Finset.mem_singleton.1 (Finsupp.support_single_subset ho'))
-  -- split `Δ_{d + ν e_none} = Δ_d ∘ Δ_{ν e_none}`; each factor passes through the operator in
-  -- the variables it does not involve
-  rw [optionElim_eq_mapDomain_add_single_aux, ← hasseDeriv_hasseDeriv_of_disjoint hdisj,
-    hasseDeriv_mul_of_degreeOf_eq_zero fun j hj ↦ by
-      rw [Finset.mem_singleton.1 (Finsupp.support_single_subset hj)]
-      exact degreeOf_rename_of_notMem_range (by simp) U,
-    hasseDeriv_single_toMvPolynomial, mul_comm,
-    hasseDeriv_mul_of_degreeOf_eq_zero fun j hj ↦ by
-      rw [toMvPolynomial_eq_rename]
-      exact degreeOf_rename_of_notMem_range (by rintro ⟨_, rfl⟩; exact hnone hj rfl) _,
-    hasseDeriv_rename (Option.some_injective τ), mul_comm]
+  -- Each factor is independent of the variables differentiated in the other factor.
+  rw [optionElim_eq_mapDomain_add_single_aux, hasseDeriv_add_mul_of_degreeOf_eq_zero,
+    hasseDeriv_rename (Option.some_injective τ), hasseDeriv_single_toMvPolynomial]
+  · intro j hj
+    rw [Finset.mem_singleton.1 (Finsupp.support_single_subset hj)]
+    exact degreeOf_rename_of_notMem_range (by simp) U
+  · intro j hj
+    rw [toMvPolynomial_eq_rename]
+    exact degreeOf_rename_of_notMem_range (by rintro ⟨_, rfl⟩; exact hnone hj rfl) _
 
 /-- The degree of a univariate polynomial viewed as a one-variable `MvPolynomial`. -/
 theorem degreeOf_uniqueAlgEquiv_symm {σ : Type*} [Unique σ] (f : Polynomial R) :
@@ -355,11 +350,8 @@ private lemma exists_rat_factors_det_hasseDeriv_aux {P : MvPolynomial (Option τ
     hasseDeriv ((D μ).mapDomain some + Finsupp.single none (ν : ℕ)) P).det with hFdef
   have hFmap : map (Int.castRingHom ℚ) F = rename some (genWronskian D ψ) *
       (wronskian φ).toMvPolynomial none := by
-    rw [hFdef, RingHom.map_det, ← det_hasseDeriv_separated D φ ψ, ← hPQ]
-    congr 1
-    refine Matrix.ext fun μ ν ↦ ?_
-    rw [RingHom.mapMatrix_apply, Matrix.map_apply, Matrix.of_apply, Matrix.of_apply,
-      hasseDeriv_map, optionElim_eq_mapDomain_add_single_aux]
+    rw [hFdef, map_det_hasseDeriv, ← det_hasseDeriv_separated D φ ψ, ← hPQ]
+    simp_rw [optionElim_eq_mapDomain_add_single_aux]
   exact ⟨l, hl1, hl2, D, hD, _, _, hG, wronskian_ne_zero_of_linearIndependent hφ, hFmap⟩
 
 /-- Lemma 2. Source: §2, Lemma `roth:lem2` ("there is an integer `l` satisfying `1 ≤ l ≤ r_p + 1`

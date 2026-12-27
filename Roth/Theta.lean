@@ -478,12 +478,7 @@ private lemma mapped_det_ne_zero_aux {R : MvPolynomial (Option τ) ℤ} {l : ℕ
         rename some U * V.toMvPolynomial none) :
     (Matrix.of fun μ ν : Fin l ↦ hasseDeriv ((D μ).mapDomain some +
       Finsupp.single none (ν : ℕ)) (map (Int.castRingHom ℝ) R)).det ≠ 0 := by
-  have hmapdet : map (Int.castRingHom ℝ) (Matrix.of fun μ ν : Fin l ↦
-      hasseDeriv ((D μ).mapDomain some + Finsupp.single none (ν : ℕ)) R).det =
-      (Matrix.of fun μ ν : Fin l ↦ hasseDeriv ((D μ).mapDomain some +
-        Finsupp.single none (ν : ℕ)) (map (Int.castRingHom ℝ) R)).det := by
-    simp [RingHom.map_det, RingHom.mapMatrix_apply, Matrix.map]
-  rw [← hmapdet, ne_eq, map_eq_zero_iff _ (map_injective _ Int.cast_injective), hF,
+  rw [← map_det_hasseDeriv, ne_eq, map_eq_zero_iff _ (map_injective _ Int.cast_injective), hF,
     mul_eq_zero, not_or, map_eq_zero_iff _ (rename_injective _ (Option.some_injective _))]
   exact ⟨hU, (map_ne_zero_iff _ (Polynomial.toMvPolynomial_injective none)).2 hV⟩
 
@@ -524,8 +519,7 @@ theorem exists_index_le_two_mul_ΘSplit_add_sqrt {δ : ℝ} (hδ0 : 0 ≤ δ) (h
   have hlower := sum_max_sub_le_index_det D (mapped_det_ne_zero_aux hU hV hF) α hr0
     (fun μ ↦ weight_le_delta_aux hδ0 hratio ((hD μ).trans (Nat.le_of_lt_succ (μ.2.trans_le hl'))))
   have hupper := index_det_le hr0 hr₁ hR.2.1 hR.2.2 hh hl hU hV hUd hVd hF
-  simp only [RingHom.map_det, RingHom.mapMatrix_apply, Matrix.map, Matrix.of_apply] at hupper
-  simp only [hasseDeriv_map] at hlower
+  rw [map_det_hasseDeriv] at hupper
   -- Both summands of `Φ` are nonnegative.
   apply le_two_mul_add_sqrt_add_sqrt_of_min_le_aux (Φ := Φ) (l := (l : ℝ)) (ΘSplit_nonneg _ _ _ _)
     hδ1 hrp (by exact_mod_cast hl) (by exact_mod_cast hl')
