@@ -1,0 +1,52 @@
+diff --git a/Mathlib/LinearAlgebra/LinearIndependent/Defs.lean b/Mathlib/LinearAlgebra/LinearIndependent/Defs.lean
+--- a/Mathlib/LinearAlgebra/LinearIndependent/Defs.lean
++++ b/Mathlib/LinearAlgebra/LinearIndependent/Defs.lean
+@@ -212,6 +212,36 @@
+     LinearIndependent R v ↔
+       ∀ l₁ l₂, Finsupp.linearCombination R v l₁ = Finsupp.linearCombination R v l₂ → l₁ = l₂ :=
+   Iff.rfl
++
++open Finsupp in
++/-- Adding multiples of a fixed vector to the other members of a family preserves and
++reflects linear independence. Only the scalars need cancellative addition. -/
++theorem linearIndependent_add_smul_iff [IsCancelAdd R] {c : ι → R} {i : ι} (h₀ : c i = 0) :
++    LinearIndependent R (v + (c · • v i)) ↔ LinearIndependent R v := by
++  have hlin (x : ι →₀ R) :
++      linearCombination R (v + (c · • v i)) x =
++        linearCombination R v x + (linearCombination R c x) • v i := by
++    induction x using Finsupp.induction_linear with
++    | zero => simp
++    | add x y hx hy => rw [map_add, hx, hy, map_add, map_add, add_smul, add_add_add_comm]
++    | single k r => simp [smul_add, mul_smul]
++  have heq {x y : ι →₀ R} {a b : R} (h : x + single i a = y + single i b) :
++      linearCombination R c x = linearCombination R c y := by
++    simpa [h₀] using congrArg (linearCombination R c) h
++  constructor
++  · intro hv x y hxy
++    -- Add the other coefficient vector's contribution at i to each side.
++    have e : x + single i (linearCombination R c y) = y + single i (linearCombination R c x) := by
++      apply hv
++      simp [hlin, h₀, hxy, add_comm, add_left_comm]
++    rw [heq e] at e
++    exact add_right_cancel e
++  · intro hv x y hxy
++    have e : x + single i (linearCombination R c x) = y + single i (linearCombination R c y) := by
++      apply hv
++      simpa [hlin] using hxy
++    rw [heq e] at e
++    exact add_right_cancel e
+
+ open Finset in
+ theorem linearIndependent_iff'ₛ :
+@@ -748,11 +778,6 @@
+           (by simp_rw [ite_smul, zero_smul, Finset.sum_extend_by_zero, hg]) i
+       exact (ite_eq_left hi).symm⟩
+
+-theorem linearIndependent_add_smul_iff {c : ι → R} {i : ι} (h₀ : c i = 0) :
+-    LinearIndependent R (v + (c · • v i)) ↔ LinearIndependent R v := by
+-  simp [linearIndependent_iff_injective_finsuppLinearCombination,
+-    ← Finsupp.linearCombination_comp_addSingleEquiv i c h₀]
+-
+ theorem not_linearIndependent_iff_linearCombination :
+     ¬LinearIndependent R v ↔ ∃ l, (Finsupp.linearCombination R v) l = 0 ∧ l ≠ 0 := by
+   simp [linearIndependent_iff_ker, LinearMap.ker_eq_bot']

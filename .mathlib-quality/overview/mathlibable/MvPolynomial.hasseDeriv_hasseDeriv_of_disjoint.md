@@ -1,273 +1,120 @@
----
-decl: MvPolynomial.hasseDeriv_hasseDeriv_of_disjoint
-file: Roth/HasseDeriv.lean
-line: 185
-kind: theorem
-visibility: public
-verdict: YES-but-generalise-first
-cost: CHEAP
-junk: KEEP
-rationale: Disjoint-support special case Delta_d Delta_e = Delta_(d+e) of the Hasse composition law (binomial factor is 1 exactly when supports are disjoint, verified sharp); absent from mathlib, not simp-composable, and should ship next to the parent's operator-form hasseDeriv_comp as hasseDeriv_comp_of_disjoint with this pointwise lemma as corollary.
-action: Upstream with MvPolynomial.hasseDeriv_hasseDeriv into new Mathlib/Algebra/MvPolynomial/HasseDeriv.lean, adding operator form `hasseDeriv d ∘ₗ hasseDeriv e = hasseDeriv (d + e)` (verified in evidence variants.lean) and an order-form `Disjoint d e` variant via Finsupp.disjoint_iff; locally keep as is (caller Roth/Separation.lean:156).
----
+# `MvPolynomial.hasseDeriv_hasseDeriv_of_disjoint`
 
-# MvPolynomial.hasseDeriv_hasseDeriv_of_disjoint
+[Inventory H20](../../../PROJECT_OVERVIEW.md#h20) · [Action plan](../../../PROJECT_OVERVIEW.md#recommended-action-plan)
 
-## Inventory entry
+## Baseline · Phase 0
 
-### `theorem MvPolynomial.hasseDeriv_hasseDeriv_of_disjoint`
-- **Type**: `∀ {σ R : Type*} [CommSemiring R] {d e : σ →₀ ℕ}, Disjoint d.support e.support → ∀ (P : MvPolynomial σ R), hasseDeriv d (hasseDeriv e P) = hasseDeriv (d + e) P`
-- **What**: If the multi-indices `d` and `e` involve disjoint sets of variables, then `Δ_d Δ_e = Δ_{d+e}` (the binomial factor of the composition law is `1`).
-- **How**: `rw [hasseDeriv_hasseDeriv]`, then show `hasseCoeff d (d + e) = 1` by `Finset.prod_eq_one` over `d.support`, each factor being `(d i + 0).choose (d i) = 1` via `Finsupp.notMem_support_iff` and `Finset.disjoint_left`; finish with `Nat.cast_one`, `one_smul`.
-- **Hypotheses**: `h : Disjoint d.support e.support`.
-- **Uses from project**: `MvPolynomial.hasseDeriv`, `MvPolynomial.hasseDeriv_hasseDeriv`, `MvPolynomial.hasseCoeff`
-- **Used by**: Roth/Separation.lean:156 (`hasseDeriv_rename_mul_aeval`, `rw [← hasseDeriv_hasseDeriv_of_disjoint hdisj, ...]`). No other use in `Roth/` (also referenced in the docstring of `hasseDeriv_hasseDeriv`, Roth/HasseDeriv.lean:172).
-- **Visibility**: public
-- **Lines**: 185–189, proof length 3 lines
-- **Notes**: Mathlib has no multivariate Hasse derivative; univariate disjointness is trivial (one index is 0), so there is no univariate analogue.
+[ForMathlib/Algebra/MvPolynomial/HasseDeriv.lean:215](../../../ForMathlib/Algebra/MvPolynomial/HasseDeriv.lean#L215) · public theorem · Roth `640de52b` · Lean and mathlib v4.34.0
 
-## Junk check (Step 8)
-- Used anywhere? Yes: Roth/Separation.lean:156 (separation of variables, paper §2 Lemma 2).
-- Wrapper of 1–2 mathlib calls? No: it wraps the project lemma `hasseDeriv_hasseDeriv` plus a support argument; `simp [hasseDeriv_hasseDeriv, hasseCoeff]` does not close it (evidence item 5).
-- Does mathlib have it? No (no `MvPolynomial.hasseDeriv` at all; loogle `"hasseDeriv", Disjoint` empty).
-- Too specific / inline? No: it is the natural "derivatives in different variables compose" law and is used with `rw [← ...]`, which is much cleaner than inlining the coefficient computation.
-- Well-chosen? Yes; hypothesis is sharp (evidence item 3).
-- Conclusion: `KEEP` — keep; upstream with the parent.
+`lake build ForMathlib Roth` passed. Lean resolved the declaration and its axiom check found no `sorryAx`. The multivariate Hasse derivative is defined on monomials and extended linearly. Translation recovers its coefficients.
 
-## Mathlibable assessment (Step 9)
+## Statement · Phase 1
 
-Real content (not `rfl` glue: it computes a binomial product), so the full workflow was run.
+Two derivatives supported on disjoint sets of variables compose to the derivative of the sum of their orders. The two orders have disjoint supports and coefficients form a commutative semiring.
 
-### Baseline (Phase 0)
-- lake build:               clean (project built per brief; evidence file importing `Roth.HasseDeriv` elaborates with no diagnostics)
-- decl `MvPolynomial.hasseDeriv_hasseDeriv_of_disjoint`: resolved at Roth/HasseDeriv.lean:185
-- kind:                      theorem
-- has sorry:                 no
-- module docstring summary:  Multivariate Hasse derivatives `Δ_d` on `MvPolynomial σ R` and their basic calculus.
-
-### Statement (Phase 1)
-
-`MvPolynomial.hasseDeriv_hasseDeriv_of_disjoint` is a theorem stating the following:
-
-Let `R` be a commutative semiring and `d, e ∈ ℕ^(σ)` multi-indices such that no variable occurs in both (`supp d ∩ supp e = ∅`). Then for every polynomial `P ∈ R[X_σ]`, `Δ_d(Δ_e P) = Δ_{d+e} P`. Equivalently, Hasse derivatives in disjoint sets of variables compose to the mixed Hasse derivative, with no binomial correction.
-
-Variables / typeclasses involved (Lean side):
-- `σ : Type*` — variables; `R : Type*`, `[CommSemiring R]` — coefficients.
-- `d e : σ →₀ ℕ` — derivative orders; `P : MvPolynomial σ R`.
-
-Hypotheses (Lean side):
-- `h : Disjoint d.support e.support` — the two derivatives act on disjoint variable sets.
-
-Conclusion (math): `Δ_d Δ_e P = Δ_{d+e} P`.
-
-Conclusion (Lean): `hasseDeriv d (hasseDeriv e P) = hasseDeriv (d + e) P`.
-
-### Size classification (Phase 2a)
-
-Verdict: SMALL
-Reason: corollary of the composition law `hasseDeriv_hasseDeriv` (API lemma of the BIG parent `MvPolynomial.hasseDeriv`).
-
-(Note: literature width is EXHAUSTIVE regardless.)
-
-### One-line check (Phase 2b)
-
-Body line count: 3
-One-liner verdict: n/a (kind is theorem, not def)
-
-### Literature search table — EXHAUSTIVE protocol
-
-| #  | Channel | Query | Hit? | Standard form found | Notes |
-|----|---------|-------|------|---------------------|-------|
-| 1 | WebSearch (specific form) | Hasse derivative multi-index disjoint support composition D_i D_j = D_{i+j} variables | partial | nLab "Hasse-Schmidt derivative": multivariate Hasse derivative indexed by a multiset of variables, order of variables irrelevant, monomial formula a product of per-variable binomials; composition `D_α D_β = binom(α+β, α) D_{α+β}`, factor 1 for disjoint supports | Wikipedia "Hasse derivative"; arXiv math/0510235 (Moosa–Scanlon: mixed derivatives `D_α` of commuting iterative HS derivations determined by iteration rule + commutation) |
-| 2 | WebSearch (general form) | Hasse derivatives in different variables commute product D^(i) in x and D^(j) in y equals mixed Hasse derivative | partial | mixed Hasse derivative `D^γ` with multinomial `binom(α, γ)` (arXiv 0807.4332); `D_x^(i) D_y^(j) = D^(i,j)` follows by the monomial computation | arXiv 1303.0084, 2003.09694; no source isolates the disjoint case as a lemma — it is folklore / immediate from the general law |
-| 3 | WebSearch (named-after / aliases) | iterative Hasse-Schmidt derivation binomial coefficient equals one Lucas theorem characteristic p composition | no | — | only background (Lucas' theorem, HS derivations in char p, arXiv 1807.10502, 2001.06869); the char-p "binomial ≡ 1" weakening is not a standard formulation |
-| 4 | ChatGPT MCP | — | n/a | — | `ask_chatgpt_math` MCP not configured in this session (no such tool available) |
-| 5 | Local references | grep `.mathlib-quality/references/clean.tex` for hasse / disjoint | yes | l.579–582 general composition identity `Δ_i Δ_k P = (∏_j binom(i_j+k_j, i_j)) Δ_{i+k} P`; l.632 ("the disjoint-variable formula ... as separate lemmas") explicitly asks for this lemma | §2 Lemma 2 separation argument (l.424–435) is the consumer |
-| 6 | nLab | Hasse-Schmidt derivative | yes | multivariate Hasse derivative over a multiset of variables; per-variable binomial product ⇒ disjoint-variable composition is plain product | — |
-| 7 | nCatLab | (same page) | partial | iterativity as coaction of the additive formal group; disjoint variables = product of independent coactions | no extra statement |
-| 8 | Stacks Project | — | n/a | — | not an algebraic-geometry statement; Stacks has no Hasse-derivative tag |
-| 9 | MathOverflow / Math.SE | (results of #1–#2) | no | — | no dedicated thread; folklore |
-| 10 | recent arXiv (last 5 years) | (results of #1, #3) | partial | arXiv 2504.04433 (2025, multivariable composition), 2305.04537 | general multi-index law only |
-
-### Literature summary (Phase 3)
-
-Concept identified as: Hasse derivatives in disjoint sets of variables commute and compose to the mixed derivative; special case of iterativity `D_α D_β = binom(α+β, α) D_{α+β}` where the multi-index binomial is 1.
-Sources agree on the standard form: yes (stated as folklore / immediate corollary; the source paper requests it as a separate lemma, clean.tex l.632).
-Most general standard form: for any commutative (semi)ring, any multi-indices with disjoint supports; as an operator identity.
-Generality dimensions where the literature varies:
-  - form: operator vs pointwise (as for the parent law).
-  - hypothesis: disjoint supports (characteristic-free, sharp over ℤ) vs "binom(α+β, α) = 1 in R" (char-p, Lucas); the latter is not a standard formulation.
-Disagreement with the literature: none.
-
-### Generality analysis — `MvPolynomial.hasseDeriv_hasseDeriv_of_disjoint`
-
-Literature-standard form (from Phase 3): `Δ_d ∘ Δ_e = Δ_{d+e}` for multi-indices with disjoint supports over a commutative semiring.
-
-| # | Parameter / hypothesis | Current Lean form | Literature-standard form | Weaker form exists? | Reason it can/can't be weakened |
-|---|---|---|---|---|---|
-| 1 | `[CommSemiring R]` | commutative semiring | commutative semiring | no | forced by `MvPolynomial` (parent evidence `MvPolynomial.hasseDeriv/weaken_semiring_fails.lean`) |
-| 2 | `h : Disjoint d.support e.support` | disjoint supports | disjoint supports | only char-dependently | over ℕ the hypothesis is equivalent to `hasseCoeff d (d + e) = 1` (evidence item 3, compiled); the weaker `(hasseCoeff d (d + e) : R) = 1` also works (item 4) but is just `hasseDeriv_hasseDeriv` + `one_smul`, not a standard form, and awkward at call sites |
-| 3 | `h` spelling | `Disjoint d.support e.support` | — | equivalent | `Disjoint d e` (Finsupp lattice order) via `Finsupp.disjoint_iff` (evidence item 1) |
-| 4 | statement level | pointwise in `P` | operator identity | yes (form) | `LinearMap.ext` of the current lemma (evidence item 2) |
-
-### Generality verdict (Phase 4b)
-
-The current form is: MAXIMALLY GENERAL (in the characteristic-free sense; hypothesis verified sharp, item 3).
-Number of weakening opportunities found: 0 standard hypothesis weakenings (the char-p weakening, item 4, compiles but is not literature-standard and not recommended); 1 verified restatement to the operator normal form (item 2).
-Cost of restatement: CHEAP — mechanical (items 1–2 compile, no diagnostics).
-
-### Modern-idiom check (Phase 4c)
-
-| # | Question | Applies? | Proposed reformulation | Mathlib downstream this enables |
-|---|---|---|---|---|
-| 1 | preambles to typeclasses? | no | — | single Prop hypothesis |
-| 2 | sequences to filters? | no | — | algebraic identity |
-| 3 | construction vs universal property? | no | — | — |
-| 4 | set-with-predicate to bundled substructure? | partial | hypothesis `Disjoint d e` in the lattice `σ →₀ ℕ` instead of on supports | `Finsupp.disjoint_iff`, lattice API (`inf`, `Disjoint.mono`); call site Separation.lean:156 builds support-disjointness directly, so keep both spellings or the support one |
-| 5 | field-specific to semiring? | no | already `CommSemiring` | — |
-| 6 | higher-categorical / operator? | yes | `hasseDeriv d ∘ₗ hasseDeriv e = hasseDeriv (d + e)` in `Module.End` | consistent with the parent's proposed `hasseDeriv_comp` normal form (Polynomial.hasseDeriv_comp shape); gives commutation of the operators and composition of a finite family of single-variable Hasse derivatives into `Δ_d` |
-| 7 | concrete index to general? | no | multi-indices already arbitrary `σ →₀ ℕ` | — |
-| 8 | concrete-via-abstract? | no | proof is about the operator itself (one rewrite + binomial product) | — |
-| 9 | false-generalisation guard | no false generalisation | operator and pointwise forms interderivable; `Disjoint d e ↔ Disjoint d.support e.support` is a mathlib iff | — |
-
-### Modern-idiom verdict (Phase 4c)
-
-Modern idiom available: yes
-  - Proposed mathlib-idiomatic restatement: `theorem hasseDeriv_comp_of_disjoint {d e : σ →₀ ℕ} (h : Disjoint d.support e.support) : (hasseDeriv d : MvPolynomial σ R →ₗ[R] _) ∘ₗ hasseDeriv e = hasseDeriv (d + e)`, with the pointwise lemma as corollary.
-  - Cost: CHEAP
-  - Mathlib downstream this enables: same normal form as the parent `hasseDeriv_comp` (and `Polynomial.hasseDeriv_comp`); `LinearMap`/`Module.End` rewriting, e.g. writing `Δ_d` as a composite `∏_j Δ_{d_j e_j}` of single-variable derivatives.
-  - Real mathematical improvement: states the law as an identity of operators, matching the parent's normal form.
-
-### Proof strategy — `MvPolynomial.hasseDeriv_hasseDeriv_of_disjoint`
-
-| # | Question | Applies? | Idiomatic alternative | Cost of switch |
-|---|---|---|---|---|
-| 1 | ε-δ vs filters | no | — | — |
-| 2 | elements vs ideals | no | — | — |
-| 3 | sequences vs nets | no | — | — |
-| 4 | construction vs universal property | no | — | — |
-| 5 | missing mathlib helpers | yes (minor) | with the parent's `Finsupp.choose`, a lemma `Finsupp.choose_add_eq_one_of_disjoint` / `(d + e).choose d = 1 ↔ Disjoint d e` would make the proof a one-line `rw` (evidence item 3 proves the iff direction via `Nat.choose_eq_one_iff`) | CHEAP |
-
-### Proof strategy verdict (Phase 4.6)
-
-Current strategy: MATHLIB-IDIOMATIC (specialise the general law, compute the factor).
-  - Missing mathlib API: a multi-index `choose = 1 ↔ disjoint` lemma to ship with `Finsupp.choose`.
-
-### Diamond / defeq risk
-
-n/a — declaration kind is theorem.
-
-### Mathlib search-status: `MvPolynomial.hasseDeriv_hasseDeriv_of_disjoint`
-
-[A] Lean-Finder       "Hasse derivatives with respect to disjoint sets of variables compose to the Hasse derivative of the sum of multi-indices"   `Polynomial.hasseDeriv_comp`, `LaurentSeries.hasseDeriv_comp(_coeff)`, `Polynomial.hasseDeriv_mul`, `MvPolynomial.pderiv_sumToIter`; nothing multivariate-Hasse
-[B] Loogle            `"hasseDeriv", Disjoint`   no hits
-[C] LeanSearch        "composition of Hasse derivatives equals Hasse derivative of sum when binomial coefficient is one"   `Polynomial.hasseDeriv_comp`, `LaurentSeries.hasseDeriv`, `LaurentSeries.hasseDeriv_comp`; nothing multivariate
-[D] Grep mathlib src  `hasseDeriv` (only Algebra/Polynomial/HasseDeriv.lean, Algebra/Polynomial/Taylor.lean, RingTheory/LaurentSeries.lean); `hasseDeriv_hasseDeriv_of_disjoint`, `hasseDeriv_comp_of_disjoint`: no hits; building block `Finsupp.disjoint_iff` (Mathlib/Data/Finsupp/Order.lean:333), `Nat.choose_eq_one_iff`
-[E] Name pattern      `MvPolynomial.hasseDeriv_hasseDeriv_of_disjoint`, `MvPolynomial.hasseDeriv_comp_of_disjoint` (namespace-aware grep of `.lake/packages/mathlib/Mathlib`)   no hits
-
-Searched for both the user's pointwise form and the operator / mixed-derivative form.
-
-Concluded: not in mathlib (all 5 methods exhausted, plus the literature-standard form); the parent operator is absent from mathlib.
-
-### Normal-form check — `MvPolynomial.hasseDeriv_hasseDeriv_of_disjoint`
-
-Equivalent formalisms this statement could take: pointwise (current); operator `∘ₗ`; hypothesis on supports vs `Disjoint d e` in the lattice.
-Does mathlib already have a canonical form for this idea? For the general law, yes: `Polynomial.hasseDeriv_comp` (operator form). No disjoint analogue.
-Our statement is stated against the canonical form? partially (pointwise) → add operator form `hasseDeriv_comp_of_disjoint`, keep pointwise as corollary.
-RHS convention respected? yes (composite on LHS, single derivative on RHS; the call site rewrites right-to-left with `←`, which is fine).
-
-### Syntactic generality — `MvPolynomial.hasseDeriv_hasseDeriv_of_disjoint`
-
-Alternative restatements attempted:
-- `Disjoint d e` hypothesis (evidence item 1, compiles)
-- operator form (item 2, compiles)
-- `(hasseCoeff d (d + e) : R) = 1` hypothesis (item 4, compiles)
-Chosen restatement: keep `Disjoint d.support e.support` (the only caller constructs it via `Finset.disjoint_left`) and add the operator form.
-Justification: support disjointness is what call sites naturally prove; the order-form variant is one `Finsupp.disjoint_iff` away and can be offered as a second spelling.
-
-### Superfluous-argument audit — `MvPolynomial.hasseDeriv_hasseDeriv_of_disjoint`
-
-| # | Argument / typeclass | Essentially used? | Notes |
-|---|---|---|---|
-| 1 | `[CommSemiring R]` | yes | required by `MvPolynomial σ R` |
-| 2 | `h : Disjoint d.support e.support` | yes | sharp over ℕ (item 3); conclusion fails e.g. for `d = e = single j 1` over ℚ (factor 2) |
-| 3 | `d`, `e`, `P` | yes | — |
-
-### Statement-shape verdict (Phase 5.5)
-
-Normal form: REFACTOR (add operator form `hasseDeriv_comp_of_disjoint`)
-Syntactic generality: OK
-Superfluous arguments: NONE
-
-Overall: RESTATE-BEFORE-SHIP
-
-### Call sites — `MvPolynomial.hasseDeriv_hasseDeriv_of_disjoint`
-
-Internal use count: 1 (outside the declaring file)
-External-to-file callers: 1 distinct file
-
-| Caller file:line | Usage pattern (one-line excerpt) |
-|---|---|
-| Roth/Separation.lean:156 | `rw [← hasseDeriv_hasseDeriv_of_disjoint hdisj, hasseDeriv_mul_of_degreeOf_eq_zero ...]` (`hasseDeriv_rename_mul_aeval`) |
-
-Inline-derivation grep: (none) — `grep -rn "hasseDeriv (.* + .*" Roth/` finds only the Separation/Theta statements `hasseDeriv ((D μ).mapDomain some + Finsupp.single none ν)` which go through `hasseDeriv_rename_mul_aeval`, not a re-derivation.
-
-### Composition check (Phase 6)
-
-Can `MvPolynomial.hasseDeriv_hasseDeriv_of_disjoint` be derived from mathlib in ≤3 chained calls?
-
-Attempt 1: from mathlib alone.
-  - Mathlib decls used: none applicable (no multivariate Hasse derivative in mathlib).
-  - Result: fails
-
-Attempt 2: from the parent API by `simp [hasseDeriv_hasseDeriv, hasseCoeff]`.
-  - Result: fails (evidence item 5, `fail_if_success`): the factor `∏_{i ∈ supp d} (d i + e i).choose (d i)` is not simplified to 1 without the disjointness argument.
-
-Conclusion: NOT-COMPOSABLE (once the parent ships, it is a 3-line corollary, which is the usual grain of a mathlib API lemma).
-
-## Verdict: `MvPolynomial.hasseDeriv_hasseDeriv_of_disjoint`
-
-**Category:** YES-but-generalise-first
-
-**Evidence:**
-- Literature search (Phase 3): disjoint-variable composition is the folklore special case of multi-index iterativity (nLab, Moosa–Scanlon math/0510235, arXiv 0807.4332); the source paper asks for it as a separate lemma (clean.tex l.632).
-- Generality analysis (Phase 4): MAXIMALLY GENERAL in hypotheses (sharp, item 3); operator normal form verified (item 2).
-- Mathlib search (Phase 5): not in mathlib.
-- Composition check (Phase 6): NOT-COMPOSABLE.
-
-**Rationale:**
-
-This lemma is what makes Hasse derivatives in separate variables behave like a product: `Δ_{d+e} = Δ_d Δ_e` when `d` and `e` touch disjoint variable sets. The project uses it to split a mixed derivative of a separated product `U(x_τ)V(x_none)` into factorwise derivatives (Roth/Separation.lean:156). It is the same kind of corollary that sits next to every composition law in mathlib, and with the parent's `MvPolynomial.hasseDeriv` (YES-but-generalise-first) and `hasseDeriv_hasseDeriv` (YES-but-generalise-first) it should ship in the same PR. The hypothesis is exactly right: over ℕ the binomial factor equals 1 iff the supports are disjoint (item 3). The only weaker variant is the char-p condition `(binom : R) = 1` (item 4), which is non-standard and is just `hasseDeriv_hasseDeriv` + `one_smul`.
-
-The bucket is generalise-first for reason MODERN-IDIOM (normal form), matching the parent: add the operator form `hasseDeriv d ∘ₗ hasseDeriv e = hasseDeriv (d + e)` (`LinearMap.ext` of this lemma, item 2) beside the proposed `hasseDeriv_comp`, with this pointwise lemma as corollary, and optionally a `Disjoint d e` spelling (item 1).
-
-Reason for the generalisation: MODERN-IDIOM (Bourbaki 2.0) — operator normal form consistent with `Polynomial.hasseDeriv_comp` and the parent's `hasseDeriv_comp`.
-Proposed restatement:
 ```lean
-theorem hasseDeriv_comp_of_disjoint {d e : σ →₀ ℕ} (h : Disjoint d.support e.support) :
-    (hasseDeriv d : MvPolynomial σ R →ₗ[R] _) ∘ₗ hasseDeriv e = hasseDeriv (d + e) :=
-  LinearMap.ext (hasseDeriv_hasseDeriv_of_disjoint h)  -- verified in evidence item 2
-
-theorem hasseDeriv_hasseDeriv_of_disjoint {d e : σ →₀ ℕ} (h : Disjoint d.support e.support)
-    (P : MvPolynomial σ R) : hasseDeriv d (hasseDeriv e P) = hasseDeriv (d + e) P := ...
+∀ {σ : Type u_1} {R : Type u_2} [CommSemiring R] {d e : σ →₀ ℕ}, Disjoint d.support e.support → ∀ (P : MvPolynomial σ R), (MvPolynomial.hasseDeriv d) ((MvPolynomial.hasseDeriv e) P) = (MvPolynomial.hasseDeriv (d + e)) P
 ```
-Estimated cost of regeneralisation: CHEAP.
-Mathlib downstream this enables:
-  - `Module.End` rewriting in the same normal form as `hasseDeriv_comp`; commutation of Hasse derivatives in disjoint variables;
-  - factorisation `Δ_d = ∏_j Δ_{d_j e_j}` of a mixed Hasse derivative into single-variable ones (combined with `hasseDeriv_single_aeval_X`/`uniqueAlgEquiv_hasseDeriv`), the standard way to reduce multivariate Hasse calculus to `Polynomial.hasseDeriv`.
-WHY it belongs in mathlib (gap): `Mathlib/Algebra/MvPolynomial/` has no Hasse derivatives, so the disjoint-variable composition (used in Wronskian / separation-of-variables and multiplicity-method arguments) has no statement.
-Proposed mathlib location: Mathlib/Algebra/MvPolynomial/HasseDeriv.lean (new file, with the parent).
-PR grouping: ship with `Finsupp.choose` (+ `Finsupp.choose_mul`, and a `choose = 1 ↔ disjoint` lemma), `MvPolynomial.hasseDeriv`, `coeff_hasseDeriv`, `hasseDeriv_hasseDeriv`/`hasseDeriv_comp`.
-Next action: run `/generalise MvPolynomial.hasseDeriv_hasseDeriv_of_disjoint` (target: operator form above) when preparing the parent PR.
 
----
+In `hasseDeriv_hasseDeriv`, disjointness makes each factor on the first support a binomial coefficient choosing all entries. Then `Finset.prod_eq_one` removes the scalar.
 
-## Next step
+## Preliminary checks · Phase 2
 
-Upstream together with `MvPolynomial.hasseDeriv_hasseDeriv`: add `hasseDeriv_comp_of_disjoint` in operator form and keep the pointwise lemma as a corollary. Locally no change is needed (caller Roth/Separation.lean:156).
+3 body lines. The one-line definition test does not apply.
 
-## Evidence
-- Evidence file `.mathlib-quality/overview/evidence/MvPolynomial.hasseDeriv_hasseDeriv_of_disjoint/variants.lean` (`lean_diagnostic_messages`: success, no diagnostics): (1) `Disjoint d e` variant via `Finsupp.disjoint_iff`; (2) operator form via `LinearMap.ext`; (3) sharpness `hasseCoeff d (d + e) = 1 → Disjoint d.support e.support` via `Finset.prod_eq_one_iff_of_one_le` and `Nat.choose_eq_one_iff`; (4) char-p weakening `(hasseCoeff d (d + e) : R) = 1` suffices; (5) `fail_if_success (simp [hasseDeriv_hasseDeriv, hasseCoeff]; done)` shows simp alone does not close it. First check flagged a deprecated name and a nonexistent lemma in item 3; fixed in place and rechecked via the LSP (no `lake env lean` run).
-- Loogle `"hasseDeriv", Disjoint` (none), `?n ≤ Nat.choose ?n ?k` (none); LeanSearch and Lean-Finder queries as in [A]/[C]; mathlib grep as in [D]–[E].
-- WebSearch: 3 queries (table rows 1–3). ChatGPT MCP: n/a (not configured).
-- Project greps: `grep -rn hasseDeriv_hasseDeriv_of_disjoint Roth/` (call sites), `grep -rn "hasseDeriv (.* + .*" Roth/` (no inline derivations), `.mathlib-quality/references/clean.tex` grep (l.579–582, l.632).
+**SMALL** · Composition in separate variables.
+
+## Literature · Phase 3
+
+| Channel | Query | Assessment |
+|---|---|---|
+| Specific | `"Hasse derivatives" "different variables" commute partial derivatives multi-index` | [von zur Gathen–Matera §6](https://vonzurgathen.online/wp-content/uploads/2019/07/2019GathenMateraDiscreteTubesArxiv1812.07020.pdf#page=16) composes commuting coordinate derivatives. |
+| General | `"iterative higher derivation" commuting higher derivations multi-index polynomial ring` | [Nakai](https://ir.library.osaka-u.ac.jp/repo/ouka/all/10781/ojm15_03_15.pdf#page=2) discusses iterative higher derivations. |
+| Aliases | `"Hasse derivatives" "disjoint" variables composition binomial factors` | No separate disjoint-order theorem located. |
+| nLab | `site:ncatlab.org "Hasse derivatives" multivariate commuting composition` | No results. |
+| MO/MSE | `(site:mathoverflow.net OR site:math.stackexchange.com) "Hasse derivatives" multivariate commuting composition` | [Chain-rule question](https://math.stackexchange.com/questions/4527839/the-chain-rule-in-multivariate-partial-hasse-derivatives) concerns substitution. |
+| Recent arXiv | `site:arxiv.org after:2021-12-25 "Hasse derivatives" multivariate commuting composition` | Older univariate hits. [Machida (2025), §4.1.1](https://arxiv.org/pdf/2507.05592#page=13) confirms the monomial product factors. |
+| Local | `clean.tex` | `disjoint`, `composition`, `Hasse` locate the scalar formula at 579–583 and the separated-variable application at 632. |
+| ChatGPT | Unavailable | No `ask_chatgpt_math` connection. |
+| nCatLab and Stacks | N/A | Coordinate separation uses no schemes or categorical data. |
+
+In the [multi-index iteration law, Remark 2.5](https://arxiv.org/pdf/1611.01940#page=5), every coordinate with one order zero contributes one. Disjoint support therefore gives the formula uniformly in the characteristic.
+
+## Generality and essentiality · Phases 4 and 5.5c
+
+| Parameter | Role and necessity |
+|---|---|
+| `σ` | Arbitrary coordinates include finite tuples. |
+| `R`, `[CommSemiring R]` | Coefficients and structure of the polynomial operator. |
+| `d`, `e` | Two orders control the supports and resulting sum. |
+| `h` | Ensures unit multiplier. On ℕ, differentiating `X i ^ 2` twice at order one gives two, versus one at order two. |
+| `P` | Arbitrary polynomial input. |
+
+**MAXIMALLY GENERAL** for uniform disjoint-coordinate composition. No assumption removable. In a particular semiring other multipliers may cast to one, already handled by the full composition theorem.
+
+| Modern idiom | Assessment |
+|---|---|
+| 1 Instances | Disjointness is local. |
+| 2 Filters | Finite support. |
+| 3 Universal property | Pointwise equality. |
+| 4 Substructures | Existing support sets suffice. |
+| 5 Scalars | Already commutative semirings. |
+| 6 Categories | No morphisms. |
+| 7 Index | Variable set arbitrary. |
+| 8 Witness | Zero bare `hasseDeriv` occurrences, one composition rewrite and one `hasseCoeff` occurrence. Residual arithmetic proves a unit coefficient. |
+| 9 Guard | Commutativity alone would allow overlap, which fails by the example above. |
+
+No further modernization.
+
+| Strategy | Assessment |
+|---|---|
+| Topology | No neighborhoods. |
+| Algebra | Specialize composition and evaluate the finite product. |
+| Analysis | No limits. |
+| Categories | No construction. |
+| Helpers | The proposed general composition law suffices. |
+
+**MATHLIB-IDIOMATIC**. Risk N/A for a theorem.
+
+## Mathlib · Phase 5
+
+
+| Method | Query | Top matches on this run |
+|---|---|---|
+| Lean Finder v4.28 | `composition of Hasse derivatives with disjoint supports equals the derivative at the sum` | `Polynomial.hasseDeriv_comp`, `LaurentSeries.hasseDeriv_comp`, `LaurentSeries.hasseDeriv_comp_coeff`, `LaurentSeries.hasseDeriv_single_add` |
+| Lean Finder v4.28 | `multi-index product of binomial coefficients equals one for disjoint finite supports` | `Finsupp.multinomial_eq`, `Nat.binomial_one`, `Nat.multinomial_empty`, `Finsupp.multinomial_eq_of_support_subset` |
+| Loogle | `Polynomial.hasseDeriv, LinearMap.comp, _ = _ • _` | `Polynomial.hasseDeriv_comp` |
+| LeanSearch | `composition of Hasse derivatives with disjoint supports equals the derivative at the sum` | `LaurentSeries.hasseDeriv`, `LaurentSeries.hasseDeriv_comp`, `Polynomial.derivative_sum`, `Polynomial.iterate_derivative_sum` |
+| LeanSearch | `multi-index product of binomial coefficients equals one for disjoint finite supports` | `finprod_mem_union''`, `Finsupp.prod_add_index_of_disjoint`, `finprod_mem_union'`, `Finsupp.prod_sumElim` |
+| Local source (symbol index unavailable) | `hasseDeriv_hasseDeriv` | No result |
+| Pinned tree `rg` | `hasseDeriv_hasseDeriv_of_disjoint\|hasseDeriv_comp_of_disjoint\|(?:lemma\|theorem) (?:hasseDeriv_comp\|prod_add_index_of_disjoint\|choose_self\|choose_eq_one_iff)\b` | `Polynomial.hasseDeriv_comp` in `Algebra/Polynomial/HasseDeriv.lean` 154 only handles scalar orders. `Data/Nat/Choose/Basic.lean` 94 and 356 supply scalar tests. |
+
+
+
+Loogle `Finsupp.prod, Disjoint, _ = _ * _` found `Finsupp.prod_add_index_of_disjoint` in `Algebra/BigOperators/Finsupp/Basic.lean` 546. It splits a product indexed by a sum. Here the sum occurs in the upper binomial entry.
+
+**SHIP-AS-STATED** · Normal form and syntax OK. Keep a single derivative on the right. A cast-equals-one hypothesis would force callers with disjoint variable sets to recompute that identity. No superfluous arguments.
+
+## Call sites · Phase 6
+
+No same-file callers.
+
+1 reference across 1 other file, including implicit dependencies. Compatibility exports are marked separately.
+
+| Caller | Use |
+|---|---|
+| [Roth/Separation.lean:106](../../../Roth/Separation.lean#L106) | `Roth.hasseDeriv_rename_mul_toMvPolynomial` · `rw [optionElim_eq_mapDomain_add_single_aux, ← hasseDeriv_hasseDeriv_of_disjoint hdisj,` |
+
+Grep in both libraries for nested derivatives, unit `hasseCoeff` equations and disjoint supports found no independent derivation. `Roth/MainLemma.lean` bounds nested derivatives directly.
+
+**NOT-COMPOSABLE**. Univariate composition lacks independent coordinates. `Finset.prod_eq_one` and `Nat.choose_self` still need the support argument and the new multivariate composition theorem, which is outside pinned mathlib.
+
+## Verdict · YES-add-as-is
+
+Phases 3–4 give the precise uniform specialization. Phases 5–6 show why the short proof depends on new infrastructure. The reverse rewrite at `Roth/Separation.lean` 106 splits an order into the old variables and the new `none` variable. This exposes each factor to the renaming and degree lemmas without scalar cancellation.
+
+Proposed PR **feat(Algebra/MvPolynomial): compose Hasse derivatives in disjoint variables** in `Mathlib/Algebra/MvPolynomial/HasseDeriv.lean`. Include with `hasseDeriv_hasseDeriv`.
+
+- [ ] Run `$mathlib-quality-for-codex:generalise MvPolynomial.hasseDeriv_hasseDeriv_of_disjoint`.
+- [ ] Run `$mathlib-quality-for-codex:cleanup` on the file and theorem.
+- [ ] Select a reviewer from recent directory commits.
